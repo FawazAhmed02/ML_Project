@@ -11,7 +11,7 @@ A web application that predicts whether a US home-purchase mortgage application 
 Deploying an Explainable ML Application*.
 
 - **Live app:** `[ADD LINK]`
-- **Repository:** `[ADD LINK]`
+- **Repository:** https://github.com/FawazAhmed02/ML_Project
 
 ## What it does
 
