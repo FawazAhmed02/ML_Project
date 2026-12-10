@@ -22,4 +22,5 @@ COPY --chown=user static ./static
 COPY --chown=user server.py ./
 
 EXPOSE 7860
-CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "7860"]
+# Hosts such as Render set $PORT; fall back to 7860 (Hugging Face Spaces / local Docker).
+CMD ["sh", "-c", "uvicorn server:app --host 0.0.0.0 --port ${PORT:-7860}"]
