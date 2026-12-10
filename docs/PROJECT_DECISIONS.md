@@ -112,21 +112,10 @@ The curve flattens. More data would add about +0.01; the limit is **missing info
 | Item | Choice |
 |---|---|
 | UI | Custom web page (HTML/CSS/JS) + FastAPI. Streamlit is only an *example* in the PDF |
-| Hosting | Hugging Face Spaces (free, Docker) |
+| Hosting | **Render** (free web service, Docker, built from the GitHub repo). Hugging Face Spaces was the first plan, but Docker Spaces were no longer available to free accounts. Live: https://hmda-decision-explainer.onrender.com |
+| Free-tier limits | 512 MB RAM (the app uses about 410 MB); the instance sleeps after 15 minutes idle, so the first request after a pause takes about a minute while the model and explainers load |
+| Port | The `Dockerfile` listens on `$PORT` (set by Render), falling back to 7860 |
 | MLOps | Notebook trains and saves artifacts; the server only loads them (**never retrains**); `uv.lock` pins every version |
 | Examples | 6 real test applications that the model predicts correctly (approved, borderline, denied) |
 
 ---
-
-## 8. Viva cheat sheet
-
-| Question | Short answer |
-|---|---|
-| Why this dataset? | Real lending data where explanations are legally required; rarely used; meets the size rules |
-| What is leakage, and where was it? | Info only known after the answer: interest rate, fees, denial reasons, plus 3 hidden traps |
-| Why 19 features? | Removed unimportant columns (permutation importance) and formula copies (joint ablation); no accuracy lost |
-| Why is 0.69 PR-AUC fine? | Random is 0.11; ROC-AUC is 0.87; half of denials have causes not in the data |
-| Why XGBoost, not a transformer? | Best on validation, well calibrated, exact SHAP; we tested an FT-Transformer and it was behind |
-| Why is LIME fidelity low? | Interactions + independent sampling + linear surrogate; SHAP is exact, so it is the reference |
-| Do LIME and SHAP agree? | On direction almost always (97%); on the exact top-3 about half the time |
-| Does the app retrain? | No. It loads `artifacts/` saved by the notebook |

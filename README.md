@@ -1,9 +1,3 @@
----
-title: Mortgage Decision Explainer
-sdk: docker
-app_port: 7860
----
-
 # Mortgage Decision Explainer
 
 **Project members**
@@ -127,14 +121,24 @@ stratified test observations (the first 30 are also reported); see notebook sect
 - **Pinned environment:** `uv.lock` fixes every package version; `artifacts/metadata.json` records the library
   versions used for training.
 - **Experiment records:** all result tables are saved under `experiments/`.
-- **Containerised deployment:** the `Dockerfile` installs the locked dependencies and serves the app on port 7860.
+- **Containerised deployment:** the `Dockerfile` installs the locked dependencies and serves the app on the port
+  given by the `PORT` environment variable (default 7860).
+- **Deploy from Git:** the hosting platform builds the image straight from this repository, so pushing to `main`
+  redeploys the app.
 
-## Deploy (Hugging Face Spaces, free)
+## Deployment (Render, free tier)
 
-1. Create a Space at huggingface.co with SDK **Docker** and the free CPU hardware.
-2. Push this repository to the Space with git. It builds from the `Dockerfile` and starts automatically.
-3. The Space listens on port 7860 (set by `app_port` in the header of this file). The first load after the Space
-   has been idle can take a minute.
+The live app runs as a Docker web service on [Render](https://render.com) (free instance). We first planned to use
+Hugging Face Spaces, but Docker Spaces were not available to free accounts when we deployed.
+
+1. Push this repository to GitHub.
+2. On Render: **New +**, then **Web Service**, and connect the GitHub repository.
+3. Settings: language **Docker**, branch `main`, instance type **Free**, health check path `/healthz`.
+4. Click **Deploy Web Service**. Render builds the `Dockerfile` and starts the app; it sets `PORT` automatically.
+
+Things to know about the free tier: the instance has 512 MB of RAM (the app uses about 410 MB), and it goes to
+sleep after 15 minutes without traffic, so the first request after a pause can take a minute or more while the
+model and explainers load again.
 
 To build and run the container yourself:
 ```bash
