@@ -6,6 +6,14 @@ app_port: 7860
 
 # Mortgage Decision Explainer
 
+**Project members**
+
+| Name | ERP |
+|---|---|
+| Fawaz Ahmed | 36193 |
+| Ahsan Akhtar | 36375 |
+| Muhammad Taha Majeed Khan | 36402 |
+
 A web application that predicts whether a US home-purchase mortgage application will be **denied** and explains
 *why*, using **SHAP** and **LIME**. Course project: *Introduction to Machine Learning, Project 2: Building and
 Deploying an Explainable ML Application*.
