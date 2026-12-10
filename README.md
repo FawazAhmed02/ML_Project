@@ -18,7 +18,7 @@ A web application that predicts whether a US home-purchase mortgage application 
 *why*, using **SHAP** and **LIME**. Course project: *Introduction to Machine Learning, Project 2: Building and
 Deploying an Explainable ML Application*.
 
-- **Live app:** `[ADD LINK]`
+- **Live app:** https://hmda-decision-explainer.onrender.com
 - **Repository:** https://github.com/FawazAhmed02/ML_Project
 
 ## What it does
