@@ -1,0 +1,15 @@
+train (85376, 21), test (21344, 21), denial rate 0.110
+logistic_regression  CV PR-AUC 0.4681  holdout 0.4676  (6s)  {'model__C': 0.1}
+random_forest        CV PR-AUC 0.6800  holdout 0.6756  (304s)  {'model__n_estimators': 400, 'model__min_samples_leaf': 1, 'model__max_features': 'sqrt', 'model__max_depth': 24}
+xgboost              CV PR-AUC 0.6853  holdout 0.6809  (174s)  {'model__subsample': 0.85, 'model__reg_lambda': 10, 'model__n_estimators': 800, 'model__min_child_weight': 1, 'model__max_depth': 8, 'model__learning_rate': 0.03, 'model__colsample_bytree': 0.6}
+trial 1/5  holdout PR-AUC 0.6604  epochs 23  212s  {'n_blocks': 2, 'd_block': 96, 'attention_dropout': 0.1, 'ffn_dropout': 0.1, 'residual_dropout': 0.0, 'lr': 0.0003, 'weight_decay': 1e-05}
+trial 2/5  holdout PR-AUC 0.6422  epochs 18  123s  {'weight_decay': 1e-05, 'residual_dropout': 0.1, 'n_blocks': 2, 'lr': 0.001, 'ffn_dropout': 0.2, 'd_block': 64, 'attention_dropout': 0.0}
+trial 3/5  holdout PR-AUC 0.5846  epochs 30  86s  {'weight_decay': 0.0001, 'residual_dropout': 0.1, 'n_blocks': 1, 'lr': 0.0001, 'ffn_dropout': 0.0, 'd_block': 96, 'attention_dropout': 0.1}
+trial 4/5  holdout PR-AUC 0.6636  epochs 24  374s  {'weight_decay': 1e-05, 'residual_dropout': 0.0, 'n_blocks': 3, 'lr': 0.001, 'ffn_dropout': 0.2, 'd_block': 96, 'attention_dropout': 0.2}
+trial 5/5  holdout PR-AUC 0.6685  epochs 30  370s  {'weight_decay': 1e-05, 'residual_dropout': 0.1, 'n_blocks': 2, 'lr': 0.0003, 'ffn_dropout': 0.1, 'd_block': 128, 'attention_dropout': 0.0}
+best: holdout PR-AUC 0.6685  test PR-AUC 0.6736  {'weight_decay': 1e-05, 'residual_dropout': 0.1, 'n_blocks': 2, 'lr': 0.0003, 'ffn_dropout': 0.1, 'd_block': 128, 'attention_dropout': 0.0}
+              model  cv_pr_auc_mean  cv_pr_auc_std  holdout_pr_auc  holdout_roc_auc  test_pr_auc  test_roc_auc  test_accuracy  test_precision  test_recall  test_f1
+logistic_regression          0.4681         0.0070          0.4676           0.7836       0.4718        0.7844         0.8835          0.4705       0.5077   0.4884
+      random_forest          0.6800         0.0041          0.6756           0.8606       0.6915        0.8687         0.9327          0.7616       0.5616   0.6465
+            xgboost          0.6853         0.0030          0.6809           0.8628       0.6935        0.8699         0.9304          0.7315       0.5757   0.6443
+     ft_transformer             NaN            NaN          0.6685           0.8579       0.6736        0.8629         0.9321          0.7892       0.5188   0.6261

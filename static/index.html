@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mortgage Decision Explainer</title>
+  <meta name="description" content="Predicts whether a US home-purchase mortgage application will be denied and explains why, with SHAP and LIME.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M8 16l8-7 8 7v8a1 1 0 01-1 1h-4v-6h-6v6H9a1 1 0 01-1-1z' fill='white'/%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="skip" href="#form">Skip to the application form</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/" aria-label="Mortgage Decision Explainer, home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>
+        </span>
+        <span>Mortgage Decision Explainer</span>
+      </a>
+      <nav class="topnav" aria-label="Page sections">
+        <a href="#details">How it works</a>
+        <a href="#model">Model card</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="intro">
+      <h1>Will this mortgage application be approved, and why?</h1>
+      <p class="lede">An XGBoost model trained on 85,000 real 2025 Arizona home-purchase applications estimates the
+        chance of denial. SHAP and LIME then show which parts of the application drove the decision.</p>
+      <ul class="trust" id="trust" aria-label="Model performance"></ul>
+      <div class="examples" role="group" aria-labelledby="examples-label">
+        <span id="examples-label" class="examples-label">Try a real application the model never saw:</span>
+        <div id="example-chips" class="chips"></div>
+      </div>
+    </section>
+
+    <div class="layout">
+      <!-- =================== FORM =================== -->
+      <form id="form" class="card form" novalidate aria-label="Loan application">
+        <fieldset class="group">
+          <legend><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span>The loan</legend>
+          <div class="field">
+            <label for="loan_amount">Loan amount</label>
+            <div class="input-affix"><span aria-hidden="true">$</span><input id="loan_amount" name="loan_amount" inputmode="numeric" autocomplete="off" data-money></div>
+            <p class="error" id="loan_amount-error" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="loan_type">Loan type</label>
+            <select id="loan_type" name="loan_type"></select>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="loan_term">Term</label>
+              <select id="loan_term" name="loan_term">
+                <option value="120">10 years</option><option value="180">15 years</option>
+                <option value="240">20 years</option><option value="300">25 years</option>
+                <option value="360" selected>30 years</option><option value="480">40 years</option>
+              </select>
+            </div>
+            <div class="field">
+              <span class="label" id="lien_status-label">Mortgage</span>
+              <div class="segmented" data-name="lien_status" role="radiogroup" aria-labelledby="lien_status-label"></div>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></svg></span>The property</legend>
+          <div class="field">
+            <label for="property_value">Property value</label>
+            <div class="input-affix"><span aria-hidden="true">$</span><input id="property_value" name="property_value" inputmode="numeric" autocomplete="off" data-money></div>
+            <p class="error" id="property_value-error" role="alert"></p>
+            <div class="ltv" id="ltv-box">
+              <span>Loan-to-value <strong id="ltv-value">–</strong></span>
+              <button type="button" class="link" id="ltv-edit" aria-expanded="false" aria-controls="ltv-override-box">Edit</button>
+            </div>
+            <div class="ltv-override" id="ltv-override-box" hidden>
+              <label for="ltv_override">Loan-to-value override (%)</label>
+              <input id="ltv_override" name="ltv_override" type="number" step="0.1" min="0.5" max="200">
+              <p class="hint">Only needed for second mortgages, where lenders report the combined LTV of both loans. Leave empty to calculate it.</p>
+              <p class="error" id="ltv_override-error" role="alert"></p>
+            </div>
+          </div>
+          <div class="field">
+            <span class="label" id="construction_method-label">Construction</span>
+            <div class="segmented" data-name="construction_method" role="radiogroup" aria-labelledby="construction_method-label"></div>
+          </div>
+          <div class="field">
+            <span class="label" id="occupancy_type-label">Used as</span>
+            <div class="segmented" data-name="occupancy_type" role="radiogroup" aria-labelledby="occupancy_type-label"></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg></span>The applicant</legend>
+          <div class="field">
+            <label for="income">Annual income</label>
+            <div class="input-affix"><span aria-hidden="true">$</span><input id="income" name="income" inputmode="numeric" autocomplete="off" data-money></div>
+            <p class="error" id="income-error" role="alert"></p>
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label for="dti">Debt-to-income ratio</label>
+              <output id="dti-out" for="dti" class="pill"></output>
+            </div>
+            <input id="dti" type="range" min="0" step="1" aria-describedby="dti-hint">
+            <p class="hint" id="dti-hint">Monthly debt payments, including the new mortgage, divided by monthly income.</p>
+          </div>
+          <div class="field">
+            <span class="label" id="has_co_applicant-label">Co-applicant</span>
+            <div class="segmented" data-name="has_co_applicant" role="radiogroup" aria-labelledby="has_co_applicant-label"></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span>Location</legend>
+          <div class="field">
+            <label for="metro">Metro area (Arizona)</label>
+            <select id="metro" name="metro"></select>
+          </div>
+          <div class="field">
+            <span class="label" id="neighborhood-label">Neighbourhood income</span>
+            <div class="segmented" data-name="neighborhood" role="radiogroup" aria-labelledby="neighborhood-label"></div>
+            <p class="hint">Median income of the census tract compared with the metro area.</p>
+          </div>
+        </fieldset>
+
+        <details class="group more">
+          <summary><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h6"/></svg></span>More details</summary>
+          <p class="hint" style="margin:-4px 0 14px">Pre-filled with the most common values; change them if you know them.</p>
+          <div class="field">
+            <label for="aus">Automated underwriting system</label>
+            <select id="aus" name="aus"></select>
+          </div>
+          <div class="field">
+            <label for="credit_score_model">Credit-score model used</label>
+            <select id="credit_score_model" name="credit_score_model"></select>
+          </div>
+          <div class="toggles">
+            <div class="field"><span class="label" id="submission_of_application-label">Applied directly to the lender</span><div class="segmented" data-name="submission_of_application" role="radiogroup" aria-labelledby="submission_of_application-label"></div></div>
+            <div class="field"><span class="label" id="adjustable_rate-label">Adjustable rate</span><div class="segmented" data-name="adjustable_rate" role="radiogroup" aria-labelledby="adjustable_rate-label"></div></div>
+            <div class="field"><span class="label" id="interest_only_payment-label">Interest-only payments</span><div class="segmented" data-name="interest_only_payment" role="radiogroup" aria-labelledby="interest_only_payment-label"></div></div>
+            <div class="field"><span class="label" id="open_end_line_of_credit-label">Open-end line of credit</span><div class="segmented" data-name="open_end_line_of_credit" role="radiogroup" aria-labelledby="open_end_line_of_credit-label"></div></div>
+            <div class="field"><span class="label" id="business_or_commercial_purpose-label">Business purpose</span><div class="segmented" data-name="business_or_commercial_purpose" role="radiogroup" aria-labelledby="business_or_commercial_purpose-label"></div></div>
+          </div>
+        </details>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" id="submit">
+            <span class="btn-label">Get decision</span>
+            <span class="spinner" aria-hidden="true"></span>
+          </button>
+          <p class="hint center" id="live-hint">Results update automatically as you edit.</p>
+        </div>
+      </form>
+
+      <!-- =================== RESULTS =================== -->
+      <section class="results" aria-live="polite" aria-busy="false" id="results">
+        <div class="card empty" id="empty">
+          <svg class="empty-art" viewBox="0 0 120 90" aria-hidden="true">
+            <rect x="14" y="18" width="92" height="62" rx="10" fill="#eef2ff"/>
+            <path d="M38 52 60 34l22 18v20a2 2 0 0 1-2 2H40a2 2 0 0 1-2-2z" fill="#fff" stroke="#1d4ed8" stroke-width="3"/>
+            <circle cx="86" cy="30" r="14" fill="#fff" stroke="#1d4ed8" stroke-width="3"/>
+            <path d="m80 30 4 4 8-8" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <h2>Your decision appears here</h2>
+          <p>Fill in the application, or pick one of the real applications above, then select <strong>Get decision</strong>.</p>
+        </div>
+
+        <div id="result" hidden>
+          <div id="warnings"></div>
+          <article class="card verdict" id="verdict"></article>
+          <article class="card why">
+            <h2 class="card-title">Why the model decided this</h2>
+            <p class="card-sub">Each factor's effect on the chance of denial, in percentage points (exact SHAP values).</p>
+            <div class="reasons" id="reasons"></div>
+          </article>
+          <details class="card caveats">
+            <summary>What these explanations can't tell you</summary>
+            <ul id="limitations"></ul>
+          </details>
+        </div>
+      </section>
+    </div>
+
+    <!-- =================== TECHNICAL DETAILS =================== -->
+    <section id="details" class="details" hidden>
+      <div class="section-head">
+        <h2>Under the hood</h2>
+        <p>How the explanation was computed: both methods explain the same output, the <strong>probability of denial</strong>, in terms of the same 19 input features.</p>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Explanation details">
+        <button role="tab" id="tab-shap" aria-controls="panel-shap" aria-selected="true">SHAP</button>
+        <button role="tab" id="tab-lime" aria-controls="panel-lime" aria-selected="false" tabindex="-1">LIME</button>
+        <button role="tab" id="tab-agree" aria-controls="panel-agree" aria-selected="false" tabindex="-1">Agreement</button>
+        <button role="tab" id="tab-input" aria-controls="panel-input" aria-selected="false" tabindex="-1">Model input</button>
+      </div>
+
+      <div class="card panel" role="tabpanel" id="panel-shap" aria-labelledby="tab-shap" tabindex="0">
+        <p class="panel-intro"><strong>SHAP (interventional TreeSHAP)</strong> splits the prediction exactly: starting from the
+          baseline (the average prediction over 200 training applications), each feature adds or removes probability. Exact for tree models.</p>
+        <div class="stats" id="shap-stats"></div>
+        <div class="chart" id="shap-chart"></div>
+      </div>
+
+      <div class="card panel" role="tabpanel" id="panel-lime" aria-labelledby="tab-lime" tabindex="0" hidden>
+        <p class="panel-intro"><strong>LIME</strong> samples thousands of perturbed applications, weights them by closeness, and fits a
+          simple weighted linear model that imitates XGBoost around this application. <em>Fidelity R²</em> measures how well it imitates.</p>
+        <div class="stats" id="lime-stats"></div>
+        <div id="lime-note"></div>
+        <div class="chart" id="lime-chart"></div>
+        <div class="seed-row">
+          <label for="seed">Stability check: re-run LIME with random seed</label>
+          <input id="seed" type="number" min="0" max="100000" value="42">
+          <button type="button" class="btn-secondary" id="reseed">Re-run LIME</button>
+        </div>
+      </div>
+
+      <div class="card panel" role="tabpanel" id="panel-agree" aria-labelledby="tab-agree" tabindex="0" hidden>
+        <p class="panel-intro"><strong>Top-3 agreement</strong> = how many features appear in both top-3 lists (ranked by absolute importance), divided by 3.
+          <strong>Direction agreement</strong> = share of those shared features where both methods agree the feature raises (or lowers) the risk.</p>
+        <div class="stats" id="agree-stats"></div>
+        <div class="top3" id="top3"></div>
+        <div class="chart" id="agree-chart"></div>
+      </div>
+
+      <div class="card panel" role="tabpanel" id="panel-input" aria-labelledby="tab-input" tabindex="0" hidden>
+        <p class="panel-intro">The exact 19 values the model received (loan-to-value is calculated from loan amount and property value unless overridden).</p>
+        <table class="kv" id="inputs"></table>
+      </div>
+    </section>
+
+    <!-- =================== MODEL CARD =================== -->
+    <section id="model" class="details">
+      <div class="section-head">
+        <h2>Model card</h2>
+        <p>What the model is, how it was built and how well it performs on applications it never saw.</p>
+      </div>
+      <div class="model-grid">
+        <div class="card">
+          <h3>Performance on the held-out test set</h3>
+          <div class="stats" id="model-stats"></div>
+          <p class="hint" id="model-threshold"></p>
+        </div>
+        <div class="card">
+          <h3>Data and method</h3>
+          <ul class="facts" id="model-facts"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>Data: public HMDA records (CFPB). Educational project; not financial advice. Protected attributes (race, ethnicity, sex, age) are not used.</p>
+    </div>
+  </footer>
+
+  <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

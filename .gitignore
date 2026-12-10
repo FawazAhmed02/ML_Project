@@ -1,0 +1,15 @@
+# environment
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+
+# raw data (~40 MB): downloaded automatically by src/data.py / the notebook
+data/raw/
+
+# local scratch
+*.log
+
+# PDFs (assignment brief, report, personal study notes): not part of the repository
+*.pdf

@@ -1,0 +1,10 @@
+.venv
+__pycache__
+data
+notebooks
+experiments
+results
+docs
+*.pdf
+*.png
+.git

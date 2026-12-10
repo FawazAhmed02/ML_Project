@@ -1,0 +1,32 @@
+{
+  "model": "ft_transformer",
+  "best_params": {
+    "weight_decay": 1e-05,
+    "residual_dropout": 0.1,
+    "n_blocks": 2,
+    "lr": 0.0003,
+    "ffn_dropout": 0.1,
+    "d_block": 128,
+    "attention_dropout": 0.0
+  },
+  "threshold": 0.36422327160835266,
+  "holdout_pr_auc": 0.6684913067240339,
+  "holdout_roc_auc": 0.8578938543627258,
+  "holdout_log_loss": 0.21442589163780212,
+  "holdout_brier": 0.05688587203621864,
+  "holdout_train_pr_auc": 0.7181550048165537,
+  "test_pr_auc": 0.6736121164704095,
+  "test_roc_auc": 0.8629285790350117,
+  "test_log_loss": 0.21125802397727966,
+  "test_brier": 0.05604397505521774,
+  "test_threshold": 0.36422327160835266,
+  "test_accuracy": 0.9321120689655172,
+  "test_precision": 0.7891997397527651,
+  "test_recall": 0.518819503849444,
+  "test_f1": 0.6260645161290322,
+  "test_tn": 18682.0,
+  "test_fp": 324.0,
+  "test_fn": 1125.0,
+  "test_tp": 1213.0,
+  "final_fit_time_s": 274.0591537952423
+}

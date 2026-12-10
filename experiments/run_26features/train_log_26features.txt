@@ -1,0 +1,10 @@
+train (85376, 26), test (21344, 26), denial rate 0.110
+logistic_regression  CV PR-AUC 0.4684  (6s)  {'model__C': 0.1}
+random_forest        CV PR-AUC 0.6792  (248s)  {'model__n_estimators': 400, 'model__min_samples_leaf': 1, 'model__max_features': 'sqrt', 'model__max_depth': 24}
+xgboost              CV PR-AUC 0.6863  (157s)  {'model__subsample': 0.85, 'model__reg_lambda': 10, 'model__n_estimators': 800, 'model__min_child_weight': 1, 'model__max_depth': 8, 'model__learning_rate': 0.03, 'model__colsample_bytree': 0.6}
+Selected black-box model: xgboost
+                 model  cv_pr_auc_mean  cv_roc_auc_mean  test_pr_auc  test_roc_auc  test_f1  test_recall  test_precision
+0  logistic_regression          0.4684           0.7840       0.4706        0.7859   0.4860       0.5141          0.4607
+1        random_forest          0.6792           0.8629       0.6914        0.8711   0.6432       0.5582          0.7587
+2              xgboost          0.6863           0.8679       0.6930        0.8720   0.6477       0.5804          0.7327
+Saved artifacts to artifacts
