@@ -11,5 +11,4 @@ data/raw/
 # local scratch
 *.log
 
-# PDFs (assignment brief, report, personal study notes): not part of the repository
-*.pdf
+
